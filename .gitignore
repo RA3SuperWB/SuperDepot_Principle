@@ -1,0 +1,19 @@
+# 机密与本地凭证。本仓库禁止入库密码、密钥、令牌。
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
