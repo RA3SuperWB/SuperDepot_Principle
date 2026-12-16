@@ -4,7 +4,7 @@ SuperDepot 的包对象与索引对象存放在 Cloudflare R2（S3 兼容 API）
 
 ## 对象布局
 
-与本地 `--store` 目录一致：
+对象键布局如下（SDK 本地实现可选用同布局目录；CLI 不再提供 `--store`）：
 
 | 对象键 | 内容 |
 | --- | --- |
@@ -50,7 +50,9 @@ SDK 允许独立设置公开基址，CLI 用 `--base-url` 覆盖默认值 `https
 
 ## CLI
 
-`--store <dir>` 保持本地文件系统模式。`--config <file>` 读取**本机 JSON 文件**中的字段并传给 SDK，不读环境变量：
+CLI 已移除 `--store`：传入任意命令时以退出码 2 拒绝，且不发请求。`register` / `publish` / `unregister` 必须提供 `--config <file>`；缺少时在发出请求前以退出码 2 报错。`get` / `list-*` / `registration` 保持匿名读取，可用 `--base-url` 覆盖默认公开基址；成功时标准输出不打印「公开读取: …」横幅。
+
+`--config <file>` 读取**本机 JSON 文件**中的字段并传给 SDK，不读环境变量：
 
 ```json
 {
@@ -63,7 +65,7 @@ SDK 允许独立设置公开基址，CLI 用 `--base-url` 覆盖默认值 `https
 }
 ```
 
-`endpoint`、`region` 可选。同一命令不可同时使用 `--store` 与 `--config`。
+`endpoint`、`region` 可选。
 
 ```sh
 superdepot-cli register demo/score --type lua-library --config ./r2.config.json
@@ -76,7 +78,7 @@ superdepot-cli import ./out/score.sdpk ./out/lua-only
 superdepot-cli unregister demo/score --config ./r2.config.json
 ```
 
-`get` 按包根完整解压。`import` 只写出 `luaDir` 下的小写 `.lua`。本地 `--store` 的注册、注销与查询须使用同一路径。
+`get` 按包根完整解压。`import` 只写出 `luaDir` 下的小写 `.lua`。
 
 配置文件勿提交真实密钥；仓库示例只含占位符。
 
