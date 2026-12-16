@@ -1,6 +1,6 @@
 # R2 凭证与远程读写
 
-SuperDepot 的包对象与索引对象存放在 Cloudflare R2（S3 兼容 API）中。SDK 与 CLI 使用显式凭证访问指定桶；**不得**从进程环境变量读取 Access Key / Secret（包括依赖库的默认环境变量回退）。
+SuperDepot 的包对象与索引对象存放在 Cloudflare R2（S3 兼容 API）中。SDK 与 CLI 仅在写入时使用显式凭证；**不得**从进程环境变量读取 Access Key / Secret（包括依赖库的默认环境变量回退）。
 
 ## 对象布局
 
@@ -8,34 +8,21 @@ SuperDepot 的包对象与索引对象存放在 Cloudflare R2（S3 兼容 API）
 
 | 对象键 | 内容 |
 | --- | --- |
-| `packages/{key}` | 固实 LZMA 包，魔数 `SDPK`。内部是不压缩的 ZIP |
-| `index/{key}.sha256` | 上述存储字节的 SHA-256，UTF-8 一行十六进制 |
+| `definitions/{key}.json` | 注册定义 |
+| `packages/{key}/{version}` | 固实 LZMA 包，魔数 `SDPK`。内部是不压缩的 ZIP |
+| `index/{key}/{version}.sha256` | 上述存储字节的 SHA-256，UTF-8 一行十六进制 |
 
 发布时若传入传统 Deflate ZIP，SDK 校验通过后改写成 `SDPK` 再写入。`validate` 与导入仍接受 ZIP 和 `SDPK`。LZMA 字典在编码时不超过 8 MiB，解码时拒绝超过 16 MiB 的字典。解压后的文件总量上限仍是 128 MiB。
 
-`{key}` 可含 `/` 分段（例如 `demo/score`），不得含 `..`。
+键与版本遵循[发布规范](publishing.md)。旧版无版本对象不能充当注册记录或版本索引。
 
-## SDK
+## 公开读取
 
-宿主构造 `R2Credentials` 或 `R2Config`，再创建 `R2PackageStore`：
+SDK 允许独立设置公开基址，CLI 用 `--base-url` 覆盖默认值 `https://superdepot-files.ra3superwb.com`。保留基址路径前缀，以一个斜杠拼接对象键，不附加桶名。定义、索引和包均使用匿名 HTTP GET，包括发布前的读取。禁止携带签名、授权头或密钥，不要求写配置，也不在失败时回退到签名读取。公开地址不会改变写入端点。
 
-```csharp
-var credentials = R2Credentials.FromConfig(new R2Config
-{
-    AccountId = "YOUR_CLOUDFLARE_ACCOUNT_ID",
-    AccessKeyId = "YOUR_R2_ACCESS_KEY_ID",
-    SecretAccessKey = "YOUR_R2_SECRET_ACCESS_KEY",
-    Bucket = "your-bucket-name",
-    // Endpoint 可省略，默认 https://{accountId}.r2.cloudflarestorage.com/
-    Region = "auto"
-});
+## SDK 写入
 
-using var store = new R2PackageStore(credentials);
-var published = await Depot.PublishAsync(store, "demo/score", packageBytes);
-var imported = await Depot.DownloadAndImportAsync(store, "demo/score", "map/scripts/score");
-```
-
-同一 `key` 再次 `PublishAsync` 即覆盖包对象与索引（更新）。缺少必填字段时构造失败；凭证错误或只读权限在写入时抛出，消息经脱敏，不含密钥原文。
+宿主通过 `R2Credentials` 或 `R2Config` 显式提供写配置。缺少必填字段时拒绝写入。凭证错误或只读权限须报告脱敏错误。
 
 ## CLI
 
@@ -55,12 +42,13 @@ var imported = await Depot.DownloadAndImportAsync(store, "demo/score", "map/scri
 `endpoint`、`region` 可选。同一命令不可同时使用 `--store` 与 `--config`。
 
 ```sh
-superdepot-cli publish ./score.zip --key demo/score --config ./r2.config.json
-superdepot-cli get demo/score ./out/score --config ./r2.config.json
+superdepot-cli register demo/score --type lua-library --config ./r2.config.json
+superdepot-cli publish ./score --key demo/score --config ./r2.config.json
+superdepot-cli get demo/score ./out/score --version 1.2.0
 ```
 
 配置文件勿提交真实密钥；仓库示例只含占位符。
 
-## 鉴权
+## 远程写入鉴权
 
 使用 AWS Signature Version 4，服务名 `s3`，区域默认 `auto`。路径风格 URL：`https://{accountId}.r2.cloudflarestorage.com/{bucket}/{objectKey}`。
