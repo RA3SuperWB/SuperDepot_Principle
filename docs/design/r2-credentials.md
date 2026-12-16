@@ -72,8 +72,11 @@ superdepot-cli list-packages
 superdepot-cli list-versions demo/score
 superdepot-cli registration demo/score
 superdepot-cli get demo/score ./out/score --version 1.2.0
+superdepot-cli import ./out/score.sdpk ./out/lua-only
 superdepot-cli unregister demo/score --config ./r2.config.json
 ```
+
+`get` 按包根完整解压。`import` 只写出 `luaDir` 下的小写 `.lua`。本地 `--store` 的注册、注销与查询须使用同一路径。
 
 配置文件勿提交真实密钥；仓库示例只含占位符。
 
