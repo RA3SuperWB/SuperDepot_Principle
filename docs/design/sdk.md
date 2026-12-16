@@ -16,3 +16,9 @@ SDK 与 CLI 须遵守[包注册、版本发布与验收](publishing.md)。SDK �
 3. 按资源类型执行专属规则。对 `lua-library`，遵循 [Lua 库资源规范](lua-library.md#路径校验)，检查 `luaDir` 指向包内有效目录且至少包含一个可导入的 Lua 文件。导入前还须按目标文件系统的规则检查路径冲突。
 
 校验结果应包含是否通过及错误列表。每项错误提供稳定的错误码、相关字段或包内路径（如适用）和可读原因。例如，若 `luaDir` 为 `src/lua`，该目录只有说明文件，即使 `examples/demo.lua` 存在，也应返回 `LUA_DIR_EMPTY`，提示指定目录内没有可导入的 Lua 文件。
+
+## 注册查询与列表
+
+SDK 须提供独立的注册查询入口：读取 `definitions/{key}.json`，结果至少区分已注册（含类型）、未注册、查询失败。发布路径使用同一套判定，不得把超时或传输错误映射为未注册。
+
+SDK 须提供已注册包列表与某包版本列表入口，分别读取 `catalog/packages.json` 与 `catalog/versions/{key}.json`。对象缺失视为空列表；读取失败须单独报告。列表为匿名读取；维护目录、注销定义须走鉴权写入或删除。详见[发布规范](publishing.md)与[目录对象](r2-credentials.md#目录对象)。
