@@ -8,8 +8,10 @@ SuperDepot 的包对象与索引对象存放在 Cloudflare R2（S3 兼容 API）
 
 | 对象键 | 内容 |
 | --- | --- |
-| `packages/{key}` | 完整 ZIP 字节 |
-| `index/{key}.sha256` | UTF-8 文本，一行十六进制 SHA-256（可含末尾换行） |
+| `packages/{key}` | 固实 LZMA 包，魔数 `SDPK`。内部是不压缩的 ZIP |
+| `index/{key}.sha256` | 上述存储字节的 SHA-256，UTF-8 一行十六进制 |
+
+发布时若传入传统 Deflate ZIP，SDK 校验通过后改写成 `SDPK` 再写入。`validate` 与导入仍接受 ZIP 和 `SDPK`。LZMA 字典在编码时不超过 8 MiB，解码时拒绝超过 16 MiB 的字典。解压后的文件总量上限仍是 128 MiB。
 
 `{key}` 可含 `/` 分段（例如 `demo/score`），不得含 `..`。
 
