@@ -50,7 +50,7 @@ SDK 允许独立设置公开基址，CLI 用 `--base-url` 覆盖默认值 `https
 
 ## CLI
 
-CLI 已移除 `--store`：传入任意命令时以退出码 2 拒绝，且不发请求。`register` / `publish` / `unregister` 必须提供 `--config <file>`；缺少时在发出请求前以退出码 2 报错。`get` / `list-*` / `registration` 保持匿名读取，可用 `--base-url` 覆盖默认公开基址；成功时标准输出不打印「公开读取: …」横幅。
+CLI 已移除 `--store`：传入任意命令时以退出码 2 拒绝，且不发请求。`register` / `publish` / `unregister` / `retract` 必须提供 `--config <file>`；缺少时在发出请求前以退出码 2 报错。`get` / `list-*` / `registration` 保持匿名读取，可用 `--base-url` 覆盖默认公开基址；成功时标准输出不打印「公开读取: …」横幅。`get` 可省略 `--version`（默认 `latest`）。
 
 `--config <file>` 读取**本机 JSON 文件**中的字段并传给 SDK，不读环境变量：
 
@@ -73,12 +73,14 @@ superdepot-cli publish ./score --key demo/score --config ./r2.config.json
 superdepot-cli list-packages
 superdepot-cli list-versions demo/score
 superdepot-cli registration demo/score
-superdepot-cli get demo/score ./out/score --version 1.2.0
+superdepot-cli get demo/score ./out/score
+superdepot-cli get demo/score ./out/score-120 --version 1.2.0
 superdepot-cli import ./out/score.sdpk ./out/lua-only
+superdepot-cli retract demo/score --version 1.2.0 --config ./r2.config.json
 superdepot-cli unregister demo/score --config ./r2.config.json
 ```
 
-`get` 按包根完整解压。`import` 只写出 `luaDir` 下的小写 `.lua`。
+`get` 按包根完整解压；省略版本时取当前有效最高版本。`import` 只写出 `luaDir` 下的小写 `.lua`。注销后不可下载；撤回指定版本后该版本从列表消失且对象删除。
 
 配置文件勿提交真实密钥；仓库示例只含占位符。
 
